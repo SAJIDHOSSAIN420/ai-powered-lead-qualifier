@@ -1,0 +1,538 @@
+{
+  "name": "Workflow 2 of 29th december(Edited)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -304,
+        -16
+      ],
+      "id": "4ad8ed88-c6c2-4422-69b3-7ed7ab3c8a9d",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "formTitle": "50 csv Messy data",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Upload CSV",
+              "fieldType": "file",
+              "fieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -432,
+        -16
+      ],
+      "id": "5707df43-329b-4aa1-9d9e-1d3bbdbee2f7",
+      "name": "On form submission",
+      "webhookId": "92494e70-9182-447f-8146-db56cc6d5d00"
+    },
+    {
+      "parameters": {
+        "jsCode": "const contacts = $input.all();\nconst seenEmails = new Set();\n\nreturn contacts.map(item => {\n  const data = item.json;\n\n  // Clean name and email\n  const name = String(data.name || '').trim()\n    .toLowerCase()\n    .replace(/\\b\\w/g, c => c.toUpperCase());\n\n  const email = String(data.email || '').trim().toLowerCase();\n\n  // Normalize Italian phone numbers\n  let digits = String(data.phone || '').replace(/\\D/g, '');\n\n  if (digits.startsWith('0039')) digits = digits.slice(4);\n  else if (digits.startsWith('39')) digits = digits.slice(2);\n\n  if (digits.startsWith('0') && digits.length > 10) {\n    digits = digits.slice(1);\n  }\n\n  const phone = digits.length >= 9 && digits.length <= 11\n    ? '+39' + digits\n    : '';\n\n  // Validate and classify\n  let status = 'valid';\n  let reason = '';\n\n  if (!name) {\n    status = 'rejected';\n    reason = 'Missing name';\n  } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {\n    status = 'rejected';\n    reason = 'Invalid email';\n  } else if (!phone) {\n    status = 'rejected';\n    reason = 'Invalid or missing Italian phone';\n  } else if (seenEmails.has(email)) {\n    status = 'duplicate';\n    reason = 'Duplicate email';\n  }\n\n  if (status === 'valid') seenEmails.add(email);\n\n  return {\n    json: {\n      name,\n      email,\n      phone,\n      company: String(data.company || '').trim(),\n      status,\n      reason\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -16
+      ],
+      "id": "f4ee71c0-0496-49d8-9d26-7e09d1103242",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "=valid",
+                    "rightValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2ef3ef82-9795-45f7-86ab-d922f797513b"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "bd5e913e-c183-4adf-bf17-e90f41c17906",
+                    "leftValue": "rejected",
+                    "rightValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "12af2896-3002-4f21-972b-fc51b0011c8f",
+                    "leftValue": "duplicate",
+                    "rightValue": "={{ $json.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -32,
+        -32
+      ],
+      "id": "aafdca27-5d5d-47dc-9708-e51411f178d7",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI",
+          "mode": "list",
+          "cachedResultName": "Contact Data Cleaner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Clean Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "company": "={{ $json.company }}",
+            "status": "={{ $json.status }}",
+            "reason": "={{ $json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        128,
+        -160
+      ],
+      "id": "72c6d666-0747-4246-90fb-3ceaaa48f8ee",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Bqc3kLVaofEs1jga",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI",
+          "mode": "list",
+          "cachedResultName": "Contact Data Cleaner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 415551775,
+          "mode": "list",
+          "cachedResultName": "Rejected Contacts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI/edit#gid=415551775"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "company": "={{ $json.company }}",
+            "phone": "={{ $json.phone }}",
+            "status": "={{ $json.status }}",
+            "reason": "={{ $json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        -16
+      ],
+      "id": "f226c12d-3eea-48bf-28Bs-d9e9ca1c3fa0",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Bqc3kLSKwcEs1jga",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI",
+          "mode": "list",
+          "cachedResultName": "Contact Data Cleaner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 743965719,
+          "mode": "list",
+          "cachedResultName": "Duplicates",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xI6-FVpipqKVo_E38IKqVoFdDzk9G1uKLF04Y2ZlzzI/edit#gid=743965719"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "company": "={{ $json.company }}",
+            "status": "={{ $json.status }}",
+            "reason": "={{ $json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        176,
+        128
+      ],
+      "id": "54b59c51-887b-4d7f-bb07-964bbb939bc6",
+      "name": "Append row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Bqc3kLVaofEs1jga",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "717223e7-8d8a-4f96-9463-e19921f9701e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": ""
+  },
+  "nodeGroups": [],
+  "id": "vjRd0VGDLcUkDFUh",
+  "tags": []
+}
