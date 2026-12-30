@@ -1,0 +1,47 @@
+# Contact Data Cleaner
+
+## Problem
+Businesses frequently receive contact information containing inconsistent formatting, duplicate records, missing fields and invalid data.
+
+Manually correcting these records wastes time and increases the risk of errors.
+
+## Solution
+An automated data-cleaning workflow built with n8n and JavaScript.
+
+## Workflow
+1. Upload a CSV file through an n8n form.
+2. Extract contact records.
+3. Clean names and email addresses.
+4. Normalize Italian phone numbers.
+5. Validate contact information.
+6. Detect duplicate email addresses.
+7. Classify records into three categories.
+8. Store results in separate Google Sheets tabs.
+
+## Technologies
+- n8n
+- JavaScript
+- Google Sheets
+- CSV
+- Regular expressions
+- Data validation
+
+## Output
+Three categories:
+- Valid contacts
+- Rejected contacts
+- Duplicate contacts
+
+## Testing
+Tested using a dataset of 50 contacts containing inconsistent formatting, duplicate emails and invalid records.
+
+## Limitations
+- Phone normalization is designed for Italian numbers.
+- Email validation uses basic syntax checks, not mailbox verification.
+- The workflow has not been validated against every possible international phone format.
+
+## Business Value
+Reduces repetitive manual data-cleaning work and produces more consistent contact records.
+
+## Project Status
+Completed prototype. Ready for further testing with real business data.
